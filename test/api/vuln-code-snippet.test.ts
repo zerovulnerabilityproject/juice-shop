@@ -57,7 +57,7 @@ void describe('/snippets/:challenge', () => {
 
   void it('GET code snippet retrieval for challenge with code snippet', async () => {
     const res = await request(app)
-      .get('/snippets/loginAdminChallenge')
+      .get('/snippets/redirectChallenge')
 
     assert.equal(res.status, 200)
     assert.equal(typeof res.body.snippet, 'string')
@@ -135,7 +135,7 @@ void describe('snippets/verdict', () => {
   void it('POST without selectedLines returns false verdict', async () => {
     const res = await request(app)
       .post('/snippets/verdict')
-      .send({ key: 'loginBenderChallenge' })
+      .send({ key: 'directoryListingChallenge' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.verdict, false)
@@ -144,7 +144,7 @@ void describe('snippets/verdict', () => {
   void it('POST with empty selectedLines array returns false verdict', async () => {
     const res = await request(app)
       .post('/snippets/verdict')
-      .send({ selectedLines: [], key: 'loginJimChallenge' })
+      .send({ selectedLines: [], key: 'accessLogDisclosureChallenge' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.verdict, false)
@@ -152,11 +152,11 @@ void describe('snippets/verdict', () => {
 })
 
 // these tests rely on sequential execution to build up the attempt count.
-void describe('snippets/verdict (hint progression for loginAdminChallenge)', () => {
+void describe('snippets/verdict (hint progression for redirectChallenge)', () => {
   void it('returns no hint on the first wrong attempt', async () => {
     const res = await request(app)
       .post('/snippets/verdict')
-      .send({ selectedLines: [999], key: 'loginAdminChallenge' })
+      .send({ selectedLines: [999], key: 'redirectChallenge' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.verdict, false)
@@ -166,12 +166,12 @@ void describe('snippets/verdict (hint progression for loginAdminChallenge)', () 
   void it('returns the first hint text on the second wrong attempt', async () => {
     const res = await request(app)
       .post('/snippets/verdict')
-      .send({ selectedLines: [999], key: 'loginAdminChallenge' })
+      .send({ selectedLines: [999], key: 'redirectChallenge' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.verdict, false)
     assert.equal(typeof res.body.hint, 'string')
-    assert.match(res.body.hint, /Try to identify any variables/)
+    assert.match(res.body.hint, /You should take a close look at how this code checks/)
   })
 
   void it('returns a line-number hint after all text hints are exhausted', async () => {
@@ -180,12 +180,12 @@ void describe('snippets/verdict (hint progression for loginAdminChallenge)', () 
     for (let i = 0; i < 2; i++) {
       await request(app)
         .post('/snippets/verdict')
-        .send({ selectedLines: [999], key: 'loginAdminChallenge' })
+        .send({ selectedLines: [999], key: 'redirectChallenge' })
     }
 
     const res = await request(app)
       .post('/snippets/verdict')
-      .send({ selectedLines: [999], key: 'loginAdminChallenge' })
+      .send({ selectedLines: [999], key: 'redirectChallenge' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.verdict, false)
