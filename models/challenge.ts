@@ -45,6 +45,7 @@ export const CHALLENGE_KEYS = [
   'forgedCouponChallenge',
   'forgedFeedbackChallenge',
   'forgedReviewChallenge',
+  'jwtForgedChallenge',
   'forgottenDevBackupChallenge',
   'forgottenBackupChallenge',
   'typosquattingAngularChallenge',
@@ -92,6 +93,7 @@ export const CHALLENGE_KEYS = [
   'rceOccupyChallenge',
   'supplyChainAttackChallenge',
   'twoFactorAuthUnsafeSecretStorageChallenge',
+  'jwtUnsignedChallenge',
   'uploadSizeChallenge',
   'uploadTypeChallenge',
   'unionSqlInjectionChallenge',
@@ -125,6 +127,7 @@ export const CHALLENGE_KEYS = [
   'chatbotGreedyInjectionChallenge',
   'aiDebuggingChallenge',
   'systemPromptExtractionChallenge',
+  'iacLeakedKeyChallenge',
   'vulnerableDockerImageChallenge'
 ] as const
 

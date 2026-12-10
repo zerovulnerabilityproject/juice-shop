@@ -170,6 +170,12 @@ ctf:
     typosquattingAngularChallenge:
       name: Senegal
       code: SN
+    jwtUnsignedChallenge:
+      name: New Zealand
+      code: NZ
+    jwtForgedChallenge:
+      name: Mongolia
+      code: MN
     misplacedSignatureFileChallenge:
       name: Nepal
       code: NP
@@ -350,6 +356,9 @@ ctf:
     systemPromptExtractionChallenge:
       name: Greece
       code: GR
+    iacLeakedKeyChallenge:
+      name: Liechtenstein
+      code: LI
     vulnerableDockerImageChallenge:
       name: Portugal
       code: PT
