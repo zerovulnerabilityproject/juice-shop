@@ -85,7 +85,7 @@ void describe('/profile', () => {
     assert.ok(res.text.includes('Error: Blocked illegal activity'))
   })
 
-  void it('GET user profile renders evaluated SSTI payload for username containing valid expression', async () => {
+  void it('GET user profile renders #{...} username literally instead of evaluating it', async () => {
     await request(app)
       .post('/profile')
       .set('Cookie', authHeader.Cookie)
@@ -99,27 +99,11 @@ void describe('/profile', () => {
 
     assert.equal(res.status, 200)
     assert.ok(res.headers['content-type']?.includes('text/html'))
-    assert.ok(res.text.includes('>49<'))
+    assert.ok(!res.text.includes('>49<'))
+    assert.ok(res.text.includes('#{7*7}'))
   })
 
-  void it('GET user profile falls back gracefully when SSTI payload throws', async () => {
-    await request(app)
-      .post('/profile')
-      .set('Cookie', authHeader.Cookie)
-      .type('form')
-      .send({ username: '#{not_a_defined_symbol}' })
-      .redirects(0)
-
-    const res = await request(app)
-      .get('/profile')
-      .set(authHeader)
-
-    assert.equal(res.status, 200)
-    assert.ok(res.headers['content-type']?.includes('text/html'))
-    assert.ok(res.text.includes('not_a_defined_symbol'))
-  })
-
-  void it('GET user profile still evaluates SSTI payload when #{} is NOT at the start of the username', async () => {
+  void it('GET user profile renders #{...} username literally when it is NOT at the start', async () => {
     await request(app)
       .post('/profile')
       .set('Cookie', authHeader.Cookie)
@@ -132,28 +116,19 @@ void describe('/profile', () => {
       .set(authHeader)
 
     assert.equal(res.status, 200)
-    assert.ok(res.headers['content-type']?.includes('text/html'))
-    assert.ok(res.text.includes('A49'))
+    assert.ok(!res.text.includes('A49'))
+    assert.ok(res.text.includes('A#{7*7}'))
   })
 
-  void it('GET user profile does NOT evaluate SSTI payload in safe mode', async (t) => {
-    const originalGet = config.get.bind(config)
-    t.mock.method(config, 'get', (setting: string) => {
-      if (setting === 'challenges.safetyMode') {
-        return 'enabled'
-      }
-      return originalGet(setting)
-    })
-    const challenge = datacache.challenges.usernameXssChallenge
-    const originalDisabledEnv = challenge.disabledEnv
-    challenge.disabledEnv = 'Docker'
-
-    try {
+  void it('GET user profile does not execute server-side code from username', async () => {
+    const globals = globalThis as Record<string, unknown>
+    delete globals.sstiCanary
+    for (const username of ['#{globalThis.sstiCanary = 1}', 'A#{globalThis.sstiCanary = 2}', '#{7}#{globalThis.sstiCanary = 3}']) {
       await request(app)
         .post('/profile')
         .set('Cookie', authHeader.Cookie)
         .type('form')
-        .send({ username: 'A#{7*7}' })
+        .send({ username })
         .redirects(0)
 
       const res = await request(app)
@@ -161,12 +136,24 @@ void describe('/profile', () => {
         .set(authHeader)
 
       assert.equal(res.status, 200)
-      assert.ok(res.headers['content-type']?.includes('text/html'))
-      assert.ok(!res.text.includes('A49'))
-      assert.ok(res.text.includes('A#{7*7}'))
-    } finally {
-      challenge.disabledEnv = originalDisabledEnv
+      assert.equal(globals.sstiCanary, undefined, `username ${username} was executed on the server`)
     }
+  })
+
+  void it('GET user profile HTML-escapes the username', async () => {
+    await request(app)
+      .post('/profile')
+      .set('Cookie', authHeader.Cookie)
+      .type('form')
+      .send({ username: '<<a|ascript>alert(`xss`)</script>' })
+      .redirects(0)
+
+    const res = await request(app)
+      .get('/profile')
+      .set(authHeader)
+
+    assert.equal(res.status, 200)
+    assert.ok(!res.text.includes('<script>alert(`xss`)</script>'))
   })
 
   void it('should be solved when origin header matches configured CSRF URL', async () => {
