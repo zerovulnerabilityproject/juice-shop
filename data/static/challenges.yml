@@ -217,23 +217,6 @@
   mitigationUrl: 'https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html'
   key: christmasSpecialChallenge
 -
-  name: 'CSP Bypass'
-  category: 'XSS'
-  tags:
-    - Danger Zone
-  description: 'Bypass the Content Security Policy and perform an XSS attack with <code>&lt;script&gt;alert(`xss`)&lt;/script&gt;</code> on a legacy page within the application.'
-  difficulty: 4
-  hints:
-    - 'What is even "better" than a legacy page with a homegrown RegEx sanitizer? Having CSP injection issues on the exact same page as well!'
-    - 'Find a screen in the application that looks subtly odd and dated compared with all other screens.'
-    - 'Before trying any XSS attacks, you should understand how the page is setting its Content Security Policy.'
-    - 'For the subsequent XSS, make good use of the flaws in the homegrown sanitization based on a RegEx!'
-  mitigationUrl: 'https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html'
-  key: usernameXssChallenge
-  disabledEnv:
-    - Docker
-    - Heroku
--
   name: 'Client-side XSS Protection'
   category: 'XSS'
   tags:
@@ -1015,25 +998,6 @@
     - 'Do not try to find the source code for the malware on GitHub. Take it apart with classic reverse-engineering techniques instead.'
   mitigationUrl: 'https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html'
   key: ssrfChallenge
--
-  name: 'SSTi'
-  category: 'Injection'
-  tags:
-    - Contraption
-    - Danger Zone
-    - Code Analysis
-  description: 'Infect the server with juicy malware by abusing arbitrary command execution.'
-  difficulty: 6
-  hints:
-    - '"SSTi" is a clear indicator that this has nothing to do with anything Angular. Also, make sure to use only our non-malicious malware.'
-    - 'You can find the juicy malware via a very obvious Google search or by stumbling into a very ill-placed quarantine folder with the necessary URLs in it.'
-    - 'Making the server download and execute the malware is key to solving this challenge.'
-    - 'For this challenge you do not have to reverse engineer the malware in any way. That will be required later to solve the "Request a hidden resource on server through server" challenge.'
-  mitigationUrl: ~
-  key: sstiChallenge
-  disabledEnv:
-    - Docker
-    - Heroku
 -
   name: 'Score Board'
   category: 'Miscellaneous'

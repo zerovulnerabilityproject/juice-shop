@@ -221,18 +221,12 @@ ctf:
     httpHeaderXssChallenge:
       name: Puerto Rico
       code: PR
-    sstiChallenge:
-      name: Indonesia
-      code: ID
     ssrfChallenge:
       name: Thailand
       code: TH
     loginAmyChallenge:
       name: Andorra
       code: AD
-    usernameXssChallenge:
-      name: Azerbaijan
-      code: AZ
     resetPasswordBjoernOwaspChallenge:
       name: Kazakhstan
       code: KZ
