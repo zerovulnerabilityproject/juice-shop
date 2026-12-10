@@ -604,7 +604,6 @@
   name: 'Login Admin'
   category: 'Injection'
   tags:
-    - Tutorial
     - Good for Demos
   description: 'Log in with the administrator''s user account.'
   difficulty: 2
@@ -634,8 +633,6 @@
 -
   name: 'Login Bender'
   category: 'Injection'
-  tags:
-    - Tutorial
   description: 'Log in with Bender''s user account.'
   difficulty: 3
   hints:
@@ -662,8 +659,6 @@
 -
   name: 'Login Jim'
   category: 'Injection'
-  tags:
-    - Tutorial
   description: 'Log in with Jim''s user account.'
   difficulty: 3
   hints:
