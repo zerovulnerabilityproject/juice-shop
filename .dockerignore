@@ -18,3 +18,7 @@ coverage
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
+
+# TLS material supplied to Terraform must never enter an image
+terraform/certs/
+infrastructure/terraform/certs/
