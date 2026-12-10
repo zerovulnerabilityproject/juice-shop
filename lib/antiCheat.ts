@@ -31,7 +31,7 @@ const looselyCoupledChallenges = [
   ['uploadSizeChallenge', 'uploadTypeChallenge'],
   ['localXssChallenge', 'xssBonusChallenge'],
   ['fileWriteChallenge', 'videoXssChallenge'],
-  ['misplacedIacFiles', 'iacLeakedKeyChallenge', 'vulnerableDockerImageChallenge']
+  ['misplacedIacFiles', 'vulnerableDockerImageChallenge']
 ]
 
 const trivialChallenges = ['errorHandlingChallenge', 'privacyPolicyChallenge', 'closeNotificationsChallenge']

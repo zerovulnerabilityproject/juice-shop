@@ -11,6 +11,8 @@ import config from 'config'
 import { createTestApp } from './helpers/setup'
 import type { Product as ProductConfig } from '../../lib/config.schema'
 import * as utils from '../../lib/utils'
+import * as security from '../../lib/insecurity'
+import crypto from 'node:crypto'
 
 let app: Express
 
@@ -150,6 +152,15 @@ void describe('/encryptionkeys', () => {
     const res = await request(app)
       .get('/encryptionkeys/premium.key')
     assert.equal(res.status, 200)
+  })
+
+  void it('GET the public JWT key that verifies tokens issued by the server', async () => {
+    const res = await request(app)
+      .get('/encryptionkeys/jwt.pub')
+    assert.equal(res.status, 200)
+    assert.equal(res.text, security.publicKey)
+    const [header, payload, signature] = security.authorize({ data: { email: 'test@juice-sh.op' } }).split('.')
+    assert.equal(crypto.verify('RSA-SHA256', Buffer.from(`${header}.${payload}`), res.text, Buffer.from(signature, 'base64url')), true)
   })
 
   void it('GET a key file whose name contains a "/" fails with a 403 error', async () => {

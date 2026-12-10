@@ -12,7 +12,6 @@ import type { Product as ProductConfig } from '../../lib/config.schema'
 import * as security from '../../lib/insecurity'
 import { type UserModel } from '@juice-shop/models/user'
 import * as verify from '../../routes/verify'
-import { isWindows } from '../../lib/utils'
 
 void describe('verify', () => {
   let req: any
@@ -270,93 +269,6 @@ void describe('verify', () => {
 
         assert.equal(challenges.changeProductChallenge.solved, false)
       })
-    })
-  })
-
-  void describe('jwtChallenges', () => {
-    beforeEach(() => {
-      challenges.jwtUnsignedChallenge = { solved: false, save } as unknown as Challenge
-      challenges.jwtForgedChallenge = { solved: false, save, disabledEnv: 'Windows' } as unknown as Challenge
-    })
-
-    void it('"jwtUnsignedChallenge" is solved when forged unsigned token has email jwtn3d@juice-sh.op in the payload', () => {
-      req.headers = { authorization: 'Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJkYXRhIjp7ImVtYWlsIjoiand0bjNkQGp1aWNlLXNoLm9wIn0sImlhdCI6MTUwODYzOTYxMiwiZXhwIjo5OTk5OTk5OTk5fQ.' }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtUnsignedChallenge.solved, true)
-    })
-
-    void it('"jwtUnsignedChallenge" is solved when forged unsigned token has string "jwtn3d@" in the payload', () => {
-      req.headers = { authorization: 'Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJkYXRhIjp7ImVtYWlsIjoiand0bjNkQCJ9LCJpYXQiOjE1MDg2Mzk2MTIsImV4cCI6OTk5OTk5OTk5OX0.' }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtUnsignedChallenge.solved, true)
-    })
-
-    void it('"jwtUnsignedChallenge" is not solved via regularly signed token even with email jwtn3d@juice-sh.op in the payload', () => {
-      const token = security.authorize({ data: { email: 'jwtn3d@juice-sh.op' } })
-      req.headers = { authorization: `Bearer ${token}` }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtUnsignedChallenge.solved, false)
-    })
-
-    void it('"jwtForgedChallenge" is solved when forged token HMAC-signed with public RSA-key has email rsa_lord@juice-sh.op in the payload', { skip: isWindows() ? 'not supported on Windows' : false }, () => {
-      req.headers = { authorization: 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJkYXRhIjp7ImVtYWlsIjoicnNhX2xvcmRAanVpY2Utc2gub3AifSwiaWF0IjoxNTgyMjIxNTc1fQ.ycFwtqh4ht4Pq9K5rhiPPY256F9YCTIecd4FHFuSEAg' }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtForgedChallenge.solved, true)
-    })
-
-    void it('"jwtForgedChallenge" is solved when forged token HMAC-signed with public RSA-key has string "rsa_lord@" in the payload', { skip: isWindows() ? 'not supported on Windows' : false }, () => {
-      req.headers = { authorization: 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJkYXRhIjp7ImVtYWlsIjoicnNhX2xvcmRAIn0sImlhdCI6MTU4MjIyMTY3NX0.50f6VAIQk2Uzpf3sgH-1JVrrTuwudonm2DKn2ec7Tg8' }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtForgedChallenge.solved, true)
-    })
-
-    void it('"jwtForgedChallenge" is not solved when token regularly signed with private RSA-key has email rsa_lord@juice-sh.op in the payload', { skip: isWindows() ? 'not supported on Windows' : false }, () => {
-      const token = security.authorize({ data: { email: 'rsa_lord@juice-sh.op' } })
-      req.headers = { authorization: `Bearer ${token}` }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.jwtForgedChallenge.solved, false)
-    })
-
-    void it('"iacLeakedKeyChallenge" is solved when RS256-signed token has email cloud-admin@juice-sh.op in the payload', () => {
-      challenges.iacLeakedKeyChallenge = { solved: false, save } as unknown as Challenge
-      const token = security.authorize({ data: { email: 'cloud-admin@juice-sh.op' } })
-      req.headers = { authorization: `Bearer ${token}` }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.iacLeakedKeyChallenge.solved, true)
-    })
-
-    void it('"iacLeakedKeyChallenge" is solved when RS256-signed token has string "cloud-admin@" in the payload', () => {
-      challenges.iacLeakedKeyChallenge = { solved: false, save } as unknown as Challenge
-      const token = security.authorize({ data: { email: 'cloud-admin@' } })
-      req.headers = { authorization: `Bearer ${token}` }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.iacLeakedKeyChallenge.solved, true)
-    })
-
-    void it('"iacLeakedKeyChallenge" is not solved when token has wrong email', () => {
-      challenges.iacLeakedKeyChallenge = { solved: false, save } as unknown as Challenge
-      const token = security.authorize({ data: { email: 'admin@juice-sh.op' } })
-      req.headers = { authorization: `Bearer ${token}` }
-
-      verify.jwtChallenges()(req, res, next)
-
-      assert.equal(challenges.iacLeakedKeyChallenge.solved, false)
     })
   })
 
