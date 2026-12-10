@@ -23,15 +23,6 @@ ctf:
     forgedReviewChallenge:
       name: Israel
       code: IL
-    loginAdminChallenge:
-      name: Russian Federation
-      code: RU
-    loginJimChallenge:
-      name: Honduras
-      code: HN
-    loginBenderChallenge:
-      name: Guatemala
-      code: GT
     localXssChallenge:
       name: Germany
       code: DE
@@ -266,15 +257,9 @@ ctf:
     dataExportChallenge:
       name: Cambodia
       code: CB
-    ghostLoginChallenge:
-      name: Taiwan
-      code: TW
     dbSchemaChallenge:
       name: Brunei
       code: BN
-    ephemeralAccountantChallenge:
-      name: Denmark
-      code: DK
     missingEncodingChallenge:
       name: Armenia
       code: AM
