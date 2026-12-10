@@ -56,6 +56,10 @@ resource "aws_ecs_task_definition" "juice_shop" {
         {
           name  = "NODE_ENV"
           value = var.node_env
+        },
+        {
+          name  = "JUICE_SHOP_SECRETS_VERSION"
+          value = aws_secretsmanager_secret_version.app.version_id
         }
       ]
       secrets = [
