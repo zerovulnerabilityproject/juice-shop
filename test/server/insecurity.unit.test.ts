@@ -5,8 +5,12 @@
 
 // @ts-expect-error FIXME no typescript definitions for z85 :(
 import z85 from 'z85'
-import { describe, it } from 'node:test'
+import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import jws from 'jws'
 import * as security from '../../lib/insecurity'
 import type { UserModel } from '@juice-shop/models/user'
 import type { Request } from 'express'
@@ -197,16 +201,112 @@ void describe('insecurity', () => {
   })
 
   void describe('hmac', () => {
-    void it('returns SHA-256 HMAC with "pa4qacea4VK9t9nGv7yZtwmj" as salt any input string', () => {
-      assert.equal(security.hmac('admin123'), '6be13e2feeada221f29134db71c0ab0be0e27eccfc0fb436ba4096ba73aafb20')
-      assert.equal(security.hmac('password'), 'da28fc4354f4a458508a461fbae364720c4249c27f10fccf68317fc4bf6531ed')
-      assert.equal(security.hmac(''), 'f052179ec5894a2e79befa8060cfcb517f1e14f7f6222af854377b6481ae953e')
+    void it('returns deterministic SHA-256 HMAC for any input string', () => {
+      assert.match(security.hmac('admin123'), /^[0-9a-f]{64}$/)
+      assert.equal(security.hmac('admin123'), security.hmac('admin123'))
+      assert.notEqual(security.hmac('admin123'), security.hmac('password'))
+    })
+
+    void it('does not use the formerly hardcoded secret', () => {
+      assert.notEqual(security.hmac('admin123'), '6be13e2feeada221f29134db71c0ab0be0e27eccfc0fb436ba4096ba73aafb20')
     })
   })
 
   void describe('deluxeToken', () => {
-    void it('returns SHA-256 HMAC with private key as salt for email and deluxe role', () => {
-      assert.equal(security.deluxeToken('test@juice-sh.op'), '91e2b6493fda679d95ae05ac0d1cdce82c2ad4f7b518202a3ed54732531bc7e1')
+    void it('returns deterministic SHA-256 HMAC for email and deluxe role', () => {
+      assert.match(security.deluxeToken('test@juice-sh.op'), /^[0-9a-f]{64}$/)
+      assert.equal(security.deluxeToken('test@juice-sh.op'), security.deluxeToken('test@juice-sh.op'))
+    })
+
+    void it('does not use the formerly hardcoded private key as secret', () => {
+      assert.notEqual(security.deluxeToken('test@juice-sh.op'), '91e2b6493fda679d95ae05ac0d1cdce82c2ad4f7b518202a3ed54732531bc7e1')
+    })
+
+    void it('uses a secret separate from the generic HMAC', () => {
+      assert.notEqual(security.deluxeToken('test@juice-sh.op'), security.hmac('test@juice-sh.op' + security.roles.deluxe))
+    })
+  })
+
+  void describe('key material', () => {
+    void it('is not hardcoded in source', () => {
+      const source = fs.readFileSync('lib/insecurity.ts', 'utf8')
+      assert.doesNotMatch(source, /-----BEGIN [A-Z ]*PRIVATE KEY-----/)
+      assert.ok(!source.includes('pa4qacea4VK9t9nGv7yZtwmj'))
+    })
+
+    void it('is loaded from environment variables when configured', () => {
+      const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs1', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+      const script = "const s = await import('./lib/insecurity.ts'); console.log(JSON.stringify({ publicKey: s.publicKey, token: s.authorize({ data: { email: 'a@b.c' } }), hmac: s.hmac('x'), deluxe: s.deluxeToken('x') }))"
+      const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+        env: { ...process.env, JUICE_SHOP_JWT_PRIVATE_KEY: privateKey.replace(/\n/g, '\\n'), JUICE_SHOP_HMAC_SECRET: 'hmac-secret', JUICE_SHOP_DELUXE_TOKEN_SECRET: 'deluxe-secret' },
+        encoding: 'utf8'
+      })
+      assert.equal(result.status, 0, result.stderr)
+      const output = JSON.parse(result.stdout.trim().split('\n').pop() as string)
+      assert.equal(output.publicKey, crypto.createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString())
+      const [header, payload, signature] = output.token.split('.')
+      assert.equal(crypto.verify('RSA-SHA256', Buffer.from(`${header}.${payload}`), output.publicKey, Buffer.from(signature, 'base64url')), true)
+      assert.equal(output.hmac, crypto.createHmac('sha256', 'hmac-secret').update('x').digest('hex'))
+      assert.equal(output.deluxe, crypto.createHmac('sha256', 'deluxe-secret').update('x' + security.roles.deluxe).digest('hex'))
+    })
+  })
+
+  void describe('verify', () => {
+    const payload = { data: { email: 'admin@juice-sh.op', role: 'admin' } }
+
+    void it('accepts tokens issued by authorize', () => {
+      assert.equal(security.verify(security.authorize(payload)), true)
+    })
+
+    void it('rejects unsigned tokens', () => {
+      const token = jws.sign({ header: { alg: 'none', typ: 'JWT' }, payload, secret: '' })
+      assert.equal(security.verify(token), false)
+    })
+
+    void it('rejects tokens HMAC-signed with the public RSA key', () => {
+      const token = jws.sign({ header: { alg: 'HS256', typ: 'JWT' }, payload, secret: security.publicKey })
+      assert.equal(security.verify(token), false)
+    })
+
+    void it('rejects RS256 tokens signed with a foreign private key', () => {
+      const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+      const token = jws.sign({ header: { alg: 'RS256', typ: 'JWT' }, payload, secret: privateKey })
+      assert.equal(security.verify(token), false)
+    })
+
+    void it('rejects malformed tokens', () => {
+      assert.equal(security.verify('not.a.token'), false)
+      assert.equal(security.verify(''), false)
+    })
+  })
+
+  void describe('isAuthorized', () => {
+    const payload = { data: { email: 'admin@juice-sh.op', role: 'admin' } }
+
+    void it('passes requests with tokens issued by authorize', () => {
+      const req = { method: 'GET', headers: { authorization: `Bearer ${security.authorize(payload)}` } } as unknown as Request
+      const next = mock.fn()
+      security.isAuthorized()(req, {} as any, next)
+      assert.equal(next.mock.calls.length, 1)
+      assert.equal(next.mock.calls[0].arguments[0], undefined)
+    })
+
+    void it('rejects unsigned tokens with 401', () => {
+      const token = jws.sign({ header: { alg: 'none', typ: 'JWT' }, payload, secret: '' })
+      const req = { method: 'GET', headers: { authorization: `Bearer ${token}` } } as unknown as Request
+      const next = mock.fn()
+      security.isAuthorized()(req, {} as any, next)
+      assert.equal(next.mock.calls.length, 1)
+      assert.equal((next.mock.calls[0].arguments[0] as any)?.status, 401)
+    })
+
+    void it('rejects tokens HMAC-signed with the public RSA key with 401', () => {
+      const token = jws.sign({ header: { alg: 'HS256', typ: 'JWT' }, payload, secret: security.publicKey })
+      const req = { method: 'GET', headers: { authorization: `Bearer ${token}` } } as unknown as Request
+      const next = mock.fn()
+      security.isAuthorized()(req, {} as any, next)
+      assert.equal(next.mock.calls.length, 1)
+      assert.equal((next.mock.calls[0].arguments[0] as any)?.status, 401)
     })
   })
 

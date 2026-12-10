@@ -56,6 +56,16 @@ resource "aws_ecs_task_definition" "juice_shop" {
         {
           name  = "NODE_ENV"
           value = var.node_env
+        },
+        {
+          name  = "JUICE_SHOP_SECRETS_VERSION"
+          value = aws_secretsmanager_secret_version.app.version_id
+        }
+      ]
+      secrets = [
+        for name in local.shared_secret_names : {
+          name      = name
+          valueFrom = "${aws_secretsmanager_secret.app.arn}:${name}::"
         }
       ]
       mountPoints = [
@@ -115,7 +125,7 @@ resource "aws_ecs_service" "juice_shop" {
     container_port   = 3000
   }
 
-  depends_on = [aws_lb_listener.http]
+  depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.app, aws_iam_role_policy.ecs_execution_secrets]
 
   tags = {
     Project     = var.project_name

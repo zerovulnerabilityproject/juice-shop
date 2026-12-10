@@ -1,0 +1,4 @@
+terraform/certs/
+**/*.tfstate
+**/*.tfstate.*
+**/.terraform/

@@ -42,6 +42,7 @@ For a detailed introduction, full list of features and architecture overview ple
     - [Packaged Distributions](#packaged-distributions)
     - [Docker Container](#docker-container)
     - [Vagrant](#vagrant)
+    - [Signing keys and secrets](#signing-keys-and-secrets)
 - [Demo](#demo)
 - [Documentation](#documentation)
     - [Node.js version compatibility](#nodejs-version-compatibility)
@@ -118,6 +119,15 @@ For a detailed introduction, full list of features and architecture overview ple
    of the repository)
 3. Run `cd vagrant && vagrant up`
 4. Browse to [192.168.56.110](http://192.168.56.110)
+
+### Signing keys and secrets
+
+Juice Shop generates a fresh JWT key pair and random HMAC secrets on every start unless they are configured, so tokens
+become invalid after a restart. Any deployment with more than one instance **must** give every instance the same values:
+
+- `JUICE_SHOP_JWT_PRIVATE_KEY` (PEM, `\n` escapes allowed) or `JUICE_SHOP_JWT_PRIVATE_KEY_FILE` (path to a PEM file)
+- `JUICE_SHOP_HMAC_SECRET`
+- `JUICE_SHOP_DELUXE_TOKEN_SECRET`
 
 ## Demo
 

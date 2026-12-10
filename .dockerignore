@@ -18,3 +18,10 @@ coverage
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
+
+# TLS material and Terraform state (holds app secrets) must never enter an image
+**/*.tfstate
+**/*.tfstate.*
+**/.terraform/
+terraform/certs/
+infrastructure/terraform/certs/

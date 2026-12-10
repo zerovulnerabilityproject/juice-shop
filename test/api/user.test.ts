@@ -12,6 +12,7 @@ import { login } from './helpers/auth'
 import { challenges } from '../../data/datacache'
 import * as security from '../../lib/insecurity'
 import * as utils from '../../lib/utils'
+import jws from 'jws'
 
 let app: Express
 let authHeader: Record<string, string>
@@ -33,6 +34,18 @@ void describe('/api/Users', () => {
   void it('GET all users', async () => {
     const res = await request(app).get('/api/Users').set(authHeader)
     assert.equal(res.status, 200)
+  })
+
+  void it('GET all users is forbidden with an unsigned token', async () => {
+    const token = jws.sign({ header: { alg: 'none', typ: 'JWT' }, payload: { data: { email: 'admin@juice-sh.op', role: 'admin' } }, secret: '' })
+    const res = await request(app).get('/api/Users').set({ Authorization: `Bearer ${token}` })
+    assert.equal(res.status, 401)
+  })
+
+  void it('GET all users is forbidden with a token HMAC-signed with the public RSA key', async () => {
+    const token = jws.sign({ header: { alg: 'HS256', typ: 'JWT' }, payload: { data: { email: 'admin@juice-sh.op', role: 'admin' } }, secret: security.publicKey })
+    const res = await request(app).get('/api/Users').set({ Authorization: `Bearer ${token}` })
+    assert.equal(res.status, 401)
   })
 
   void it('GET all users doesnt include passwords', async () => {
